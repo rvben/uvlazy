@@ -39,7 +39,7 @@ jobs:
           - os: ubuntu-latest
             python: '3.14'
             uv: latest
-          - os: macos-14
+          - os: macos-15
             python: '3.14'
             uv: latest
     steps:
