@@ -1,3 +1,6 @@
+# The minimum supported Rust version, as a rustup toolchain name.
+MSRV = $(shell sed -n 's/^rust-version = "\([0-9]*\.[0-9]*\)"$$/\1.0/p' Cargo.toml)
+
 
 .PHONY: prepare-dependency-ci
 prepare-dependency-ci:
@@ -41,3 +44,8 @@ wheel-test:
 	uv venv --python $(PYTHON) .uvlazy/wheel-test
 	uv pip install --python .uvlazy/wheel-test/bin/python --no-index dist/*.whl
 	UVLAZY_TEST_BINARY=.uvlazy/wheel-test/bin/uvlazy PYTHONPATH=src .uvlazy/wheel-test/bin/python -m unittest discover -s tests -v
+
+# Check that the crate builds on the declared minimum supported Rust version.
+.PHONY: msrv
+msrv:
+	cargo +$(MSRV) check --locked --all-targets
