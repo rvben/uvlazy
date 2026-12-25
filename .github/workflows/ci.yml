@@ -21,10 +21,7 @@ jobs:
           toolchain: 1.100.1  # upd: github-releases rust-lang/rust
           components: rustfmt, clippy
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
-      - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: uvx ruff check src tests scripts examples
-      - run: uvx ruff format --check src tests scripts examples
+      - run: make lint
 
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python }}, uv ${{ matrix.uv }})
@@ -50,32 +47,10 @@ jobs:
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           version: ${{ matrix.uv }}
-      - run: uv python install ${{ matrix.python }}
-      - name: Verify the Cargo package can build independently
-        run: cargo package --locked
-      - name: Install through Cargo
-        run: cargo install --path . --locked --root .uvlazy/cargo-test
-      - name: Test the Cargo executable offline
-        env:
-          UVLAZY_TEST_BINARY: .uvlazy/cargo-test/bin/uvlazy
-          PYTHONPATH: src
-        run: uv run --no-project --python ${{ matrix.python }} python -m unittest discover -s tests -v
-      - name: Build a wheel from the source distribution
-        run: |
-          uvx maturin==1.14.1 sdist --out dist
-          mkdir -p .uvlazy/sdist
-          tar -xzf dist/*.tar.gz -C .uvlazy/sdist
-          uvx maturin==1.14.1 build --release --locked --out dist \
-            --manifest-path .uvlazy/sdist/uvlazy-*/Cargo.toml
-      - name: Install the wheel
-        run: |
-          uv venv --python ${{ matrix.python }} .uvlazy/wheel-test
-          uv pip install --python .uvlazy/wheel-test/bin/python --no-index dist/*.whl
-      - name: Test the PyPI executable offline
-        env:
-          UVLAZY_TEST_BINARY: .uvlazy/wheel-test/bin/uvlazy
-          PYTHONPATH: src
-        run: .uvlazy/wheel-test/bin/python -m unittest discover -s tests -v
+      - name: Package, install through Cargo and test the executable offline
+        run: make cargo-package-test PYTHON=${{ matrix.python }}
+      - name: Build, install and test the wheel from the source distribution
+        run: make wheel-test PYTHON=${{ matrix.python }}
 
   all-checks-passed:
     name: All checks passed
